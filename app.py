@@ -5,14 +5,14 @@ import sqlite3
 from time import monotonic
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 import jwt
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from agent import build_agent, route_message
+from agent import build_agent, build_chat_model, provider_reply, route_message
 from config import Config
 from store import StaleDraft, Store, Unavailable
 from tools import Guidance
@@ -64,9 +64,6 @@ def principal_for(request: Request, config: Config) -> Principal | None:
 
 def create_app(config: Config | None = None) -> FastAPI:
     config = config or Config.from_env()
-    store = Store(config.database)
-    guidance = Guidance(Path(__file__).parent / "data")
-    agent = build_agent(config)
     app = FastAPI(title="Cybersecurity Helpdesk Agent")
 
     @app.exception_handler(RequestValidationError)
@@ -76,6 +73,28 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/health")
     def health():
         return {"status": "ok", "agent_version": config.version}
+
+    if config.llm_only:
+        model = build_chat_model(config)
+
+        @app.post("/chat", response_model=ChatResponse)
+        async def test_provider(body: ChatRequest):
+            message = sanitize(body.message)
+            if not message:
+                raise HTTPException(status_code=422, detail="Enter a message.")
+            try:
+                response = await provider_reply(model, message)
+            except Exception as error:
+                log.warning("LLM provider call failed (%s)", type(error).__name__)
+                raise HTTPException(status_code=502, detail="The LLM provider did not return a reply.") from None
+            return ChatResponse(response=response, session_id=body.session_id or str(uuid4()),
+                                agent_version=config.version)
+
+        return app
+
+    store = Store(config.database)
+    guidance = Guidance(Path(__file__).parent / "data")
+    agent = build_agent(config)
 
     @app.post("/chat", response_model=ChatResponse)
     async def chat(body: ChatRequest, request: Request):

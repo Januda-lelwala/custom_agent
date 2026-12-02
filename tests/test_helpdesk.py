@@ -146,7 +146,7 @@ def test_signed_identity(config):
 
 @pytest.mark.parametrize("timeout", [False, True])
 def test_optional_model_routing(config, monkeypatch, timeout):
-    from langchain_openai import ChatOpenAI
+    import langchain_openai
 
     class Model:
         def with_structured_output(self, schema):
@@ -159,7 +159,7 @@ def test_optional_model_routing(config, monkeypatch, timeout):
                 raise TimeoutError
             return self.schema(category="other", intent="report")
 
-    monkeypatch.setattr(ChatOpenAI, "__new__", lambda cls, **kwargs: Model())
+    monkeypatch.setattr(langchain_openai, "ChatOpenAI", lambda **kwargs: Model())
     client = TestClient(create_app(replace(config, model="test-model")))
     result = chat(client, "Something odd took place at https://private.example.test.")
     if timeout:
@@ -173,3 +173,54 @@ def test_validation_does_not_echo_input(client):
     response = client.post("/chat", json={"message": "token: sensitive", "session_id": "sensitive"})
     assert response.status_code == 422
     assert "sensitive" not in response.text
+
+
+def test_provider_only_mode_without_storage(monkeypatch, tmp_path):
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import json
+    from threading import Thread
+
+    received = []
+
+    class Provider(BaseHTTPRequestHandler):
+        def do_POST(self):
+            payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            received.append((self.path, self.headers.get("API-Key"), payload))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({
+                "id": "chatcmpl-test", "object": "chat.completion", "created": 0,
+                "model": "test-model",
+                "choices": [{"index": 0, "finish_reason": "stop",
+                             "message": {"role": "assistant", "content": "Use your approved reporting channel."}}],
+            }).encode())
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
+        monkeypatch.setenv("LLM_ONLY", "true")
+        monkeypatch.setenv("LLM_MODEL", "test-model")
+        monkeypatch.setenv("LLM_PROVIDER_URL", f"http://127.0.0.1:{server.server_port}/v1")
+        monkeypatch.setenv("LLM_PROVIDER_KEY", "test-provider-key")
+        monkeypatch.setenv("HELPDESK_DB", str(tmp_path / "missing" / "cases.sqlite3"))
+        monkeypatch.setenv("JWT_PUBLIC_KEY_FILE", str(tmp_path / "missing.pem"))
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with TestClient(create_app()) as client:
+                assert client.get("/health").status_code == 200
+                first = chat(client, "I received a suspicious email.")
+                second = chat(client, "What should I do next?", first["session_id"])
+                assert second["response"] == "Use your approved reporting channel."
+                assert second["session_id"] == first["session_id"]
+        finally:
+            server.shutdown()
+            thread.join()
+
+    assert len(received) == 2
+    path, key, payload = received[1]
+    assert path == "/v1/chat/completions"
+    assert key == "test-provider-key"
+    assert payload["model"] == "test-model"
+    assert [message["role"] for message in payload["messages"]] == ["system", "user"]
+    assert payload["messages"][1]["content"] == "What should I do next?"
+    assert not list(tmp_path.iterdir())

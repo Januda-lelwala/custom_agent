@@ -2,6 +2,10 @@
 
 Python security helpdesk with FastAPI, LangGraph, and a SQLite-backed simulated SOC queue. The local demo uses synthetic policies and identities. It runs without a model API key.
 
+## Test only the WSO2 LLM provider
+
+Set `LLM_ONLY=true` and `LLM_MODEL` to the exact model ID served by your attached provider. Agent Manager injects `LLM_PROVIDER_URL` and `LLM_PROVIDER_KEY`. Run `python main.py` and send a message to `POST /chat`. Each request calls the provider directly with the helpdesk prompt. This mode skips SQLite, case handling, and session history. Use a private test deployment with synthetic messages.
+
 ## Run locally
 
 ```bash

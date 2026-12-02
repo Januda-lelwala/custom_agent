@@ -15,10 +15,12 @@ class Config:
     model: str = ""
     provider_url: str = ""
     provider_key: str = ""
+    llm_only: bool = False
 
     @classmethod
     def from_env(cls):
-        key_file = os.getenv("JWT_PUBLIC_KEY_FILE")
+        llm_only = os.getenv("LLM_ONLY", "").strip().lower() == "true"
+        key_file = None if llm_only else os.getenv("JWT_PUBLIC_KEY_FILE")
         config = cls(
             database=Path(os.getenv("HELPDESK_DB", "helpdesk.sqlite3")),
             version=os.getenv("AGENT_VERSION", "dev"),
@@ -30,7 +32,12 @@ class Config:
             model=os.getenv("LLM_MODEL", ""),
             provider_url=os.getenv("LLM_PROVIDER_URL", ""),
             provider_key=os.getenv("LLM_PROVIDER_KEY", ""),
+            llm_only=llm_only,
         )
+        if llm_only:
+            if not all((config.model, config.provider_url, config.provider_key)):
+                raise ValueError("LLM_ONLY=true requires LLM_MODEL, LLM_PROVIDER_URL and LLM_PROVIDER_KEY")
+            return config
         if any((config.jwt_public_key, config.jwt_issuer, config.jwt_audience)):
             if not all((config.jwt_public_key, config.jwt_issuer, config.jwt_audience)):
                 raise ValueError("JWT public key, issuer and audience must be configured together")
