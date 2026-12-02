@@ -198,7 +198,7 @@ def test_provider_only_mode_without_storage(monkeypatch, tmp_path):
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server:
         monkeypatch.setenv("LLM_ONLY", "true")
-        monkeypatch.setenv("LLM_MODEL", "test-model")
+        monkeypatch.delenv("LLM_MODEL", raising=False)
         monkeypatch.setenv("LLM_PROVIDER_URL", f"http://127.0.0.1:{server.server_port}/v1")
         monkeypatch.setenv("LLM_PROVIDER_KEY", "test-provider-key")
         monkeypatch.setenv("HELPDESK_DB", str(tmp_path / "missing" / "cases.sqlite3"))
@@ -220,7 +220,7 @@ def test_provider_only_mode_without_storage(monkeypatch, tmp_path):
     path, key, payload = received[1]
     assert path == "/v1/chat/completions"
     assert key == "test-provider-key"
-    assert payload["model"] == "test-model"
+    assert payload["model"] == "gpt-4o-mini"
     assert [message["role"] for message in payload["messages"]] == ["system", "user"]
     assert payload["messages"][1]["content"] == "What should I do next?"
     assert not list(tmp_path.iterdir())

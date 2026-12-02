@@ -4,7 +4,7 @@ Python security helpdesk with FastAPI, LangGraph, and a SQLite-backed simulated 
 
 ## Test only the WSO2 LLM provider
 
-Set `LLM_ONLY=true` and `LLM_MODEL` to the exact model ID served by your attached provider. Agent Manager injects `LLM_PROVIDER_URL` and `LLM_PROVIDER_KEY`. Run `python main.py` and send a message to `POST /chat`. Each request calls the provider directly with the helpdesk prompt. This mode skips SQLite, case handling, and session history. Use a private test deployment with synthetic messages.
+Set `LLM_ONLY=true` and attach the provider in Agent Manager. Agent Manager injects `LLM_PROVIDER_URL` and `LLM_PROVIDER_KEY`. As in the WSO2 IT helpdesk sample, the gateway request defaults to `gpt-4o-mini`. Set `LLM_MODEL` only if your provider expects a different model ID. Run `python main.py` and send a message to `POST /chat`. Each request calls the gateway with the helpdesk prompt. This mode skips SQLite, case handling, and session history. Use a private test deployment with synthetic messages.
 
 ## Run locally
 

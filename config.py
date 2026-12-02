@@ -29,14 +29,14 @@ class Config:
             jwt_public_key=Path(key_file).read_text() if key_file else "",
             jwt_issuer=os.getenv("JWT_ISSUER", ""),
             jwt_audience=os.getenv("JWT_AUDIENCE", ""),
-            model=os.getenv("LLM_MODEL", ""),
+            model=os.getenv("LLM_MODEL") or ("gpt-4o-mini" if llm_only else ""),
             provider_url=os.getenv("LLM_PROVIDER_URL", ""),
             provider_key=os.getenv("LLM_PROVIDER_KEY", ""),
             llm_only=llm_only,
         )
         if llm_only:
-            if not all((config.model, config.provider_url, config.provider_key)):
-                raise ValueError("LLM_ONLY=true requires LLM_MODEL, LLM_PROVIDER_URL and LLM_PROVIDER_KEY")
+            if not all((config.provider_url, config.provider_key)):
+                raise ValueError("LLM_ONLY=true requires LLM_PROVIDER_URL and LLM_PROVIDER_KEY")
             return config
         if any((config.jwt_public_key, config.jwt_issuer, config.jwt_audience)):
             if not all((config.jwt_public_key, config.jwt_issuer, config.jwt_audience)):
