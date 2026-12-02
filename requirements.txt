@@ -1,0 +1,5 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+langgraph>=1,<2
+langchain-openai>=1,<2
+PyJWT[crypto]>=2,<3

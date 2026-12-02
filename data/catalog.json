@@ -1,0 +1,32 @@
+{
+  "phishing": {
+    "policy": "SEC-001",
+    "title": "Suspicious messages",
+    "guide": "Use the approved mail-reporting channel. Avoid interacting further with the message.",
+    "question": "Did you click a link, open an attachment, or enter credentials? Describe the outcome without pasting the message or sharing secrets."
+  },
+  "account": {
+    "policy": "SEC-002",
+    "title": "Suspected account compromise",
+    "guide": "Stop approving unexpected authentication prompts and contact the SOC using a trusted channel.",
+    "question": "What did you observe and when? Include whether you approved an unexpected prompt or entered credentials, without sharing passwords or codes."
+  },
+  "device": {
+    "policy": "SEC-003",
+    "title": "Suspected device compromise",
+    "guide": "Stop using the affected device for work and contact the SOC from a trusted device.",
+    "question": "What symptoms did you observe and when? You can include the internal asset label if known."
+  },
+  "lost_device": {
+    "policy": "SEC-004",
+    "title": "Lost or stolen device",
+    "guide": "Contact the SOC promptly and provide the approximate time and device asset label if known.",
+    "question": "When was the device last seen? If you know its internal asset label, include it."
+  },
+  "other": {
+    "policy": "SEC-005",
+    "title": "Security incident reporting",
+    "guide": "Report the observed activity through the approved security channel.",
+    "question": "What happened and when did you first notice it?"
+  }
+}

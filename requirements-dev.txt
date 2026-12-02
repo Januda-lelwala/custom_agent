@@ -1,0 +1,4 @@
+-r requirements.txt
+-c requirements-lock.txt
+httpx>=0.28,<1
+pytest>=8,<10
