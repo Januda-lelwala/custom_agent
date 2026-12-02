@@ -208,7 +208,8 @@ def test_provider_only_mode_without_storage(monkeypatch, tmp_path):
         try:
             with TestClient(create_app()) as client:
                 assert client.get("/health").status_code == 200
-                first = chat(client, "I received a suspicious email.")
+                first = chat(client, "I received a suspicious email.", "session-123")
+                assert first["session_id"] == "session-123"
                 second = chat(client, "What should I do next?", first["session_id"])
                 assert second["response"] == "Use your approved reporting channel."
                 assert second["session_id"] == first["session_id"]

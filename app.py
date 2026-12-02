@@ -26,10 +26,14 @@ STATUS = re.compile(r"\b(?:status|track|check)\b|^SEC-[A-F0-9]{12}$", re.I)
 UUID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
 
-class ChatRequest(BaseModel):
+class ProviderChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
-    session_id: str | None = Field(default=None, pattern=UUID_PATTERN)
+    session_id: str | None = None
     context: dict | None = None
+
+
+class ChatRequest(ProviderChatRequest):
+    session_id: str | None = Field(default=None, pattern=UUID_PATTERN)
 
 
 class ChatResponse(BaseModel):
@@ -78,7 +82,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         model = build_chat_model(config)
 
         @app.post("/chat", response_model=ChatResponse)
-        async def test_provider(body: ChatRequest):
+        async def test_provider(body: ProviderChatRequest):
             message = sanitize(body.message)
             if not message:
                 raise HTTPException(status_code=422, detail="Enter a message.")
